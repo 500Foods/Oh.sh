@@ -3,6 +3,7 @@
  * C implementation mirroring Oh.sh functionality
  * 
  * CHANGELOG
+ * 1.010 - Increase SVG buffer from 1 MB to 5 MB and add graceful error message instead of crashing on overflow
  * 1.009 - Fix DTD validation by adding --loaddtd flag to enable external entity loading
  * 1.008 - Add XML validation with xmllint, SVG DOCTYPE declaration, and type="text/css" attribute for SVG 1.1 DTD compliance
  * 1.007 - Initial C implementation matching Oh.sh v1.007 functionality
@@ -503,7 +504,7 @@ int process_lines_single_pass(Config *config, char **svg_output) {
     progress_output("Generating SVG fragments with enhanced caching");
     
     // Generate SVG
-    size_t svg_size = 1024 * 1024;
+    size_t svg_size = 5 * 1024 * 1024;
     *svg_output = malloc(svg_size);
     if (!*svg_output) {
         free(line_data);
@@ -521,6 +522,15 @@ int process_lines_single_pass(Config *config, char **svg_output) {
         "  <defs><style type=\"text/css\">%s</style></defs>\n"
         "  <rect width=\"100%%\" height=\"100%%\" fill=\"%s\" rx=\"6\"/>\n",
         svg_width, svg_height, svg_width, svg_height, font_css, BG_COLOR);
+    
+    if (pos >= (int)svg_size) {
+        fprintf(stderr, "Error: SVG output exceeded the maximum buffer size of %zu MB. "
+                "Try reducing the input size or number of lines.\n", svg_size / (1024 * 1024));
+        free(line_data);
+        free(*svg_output);
+        *svg_output = NULL;
+        return -1;
+    }
     
     // Calculate cell width (same logic as bash version)
     double cell_width = (svg_width - (2.0 * DEFAULT_PADDING)) / grid_width;
@@ -550,11 +560,29 @@ int process_lines_single_pass(Config *config, char **svg_output) {
                 pos += snprintf(*svg_output + pos, svg_size - pos,
                     "  <text x=\"%.2f\" y=\"%.2f\" font-size=\"%d\" class=\"terminal-text\" xml:space=\"preserve\" textLength=\"%.2f\" lengthAdjust=\"spacingAndGlyphs\" fill=\"%s\">%s</text>\n",
                     current_x, y_offset, config->font_size, text_width, seg->fg_color, escaped_text);
+                
+                if (pos >= (int)svg_size) {
+                    fprintf(stderr, "Error: SVG output exceeded the maximum buffer size of %zu MB. "
+                            "Try reducing the input size or number of lines.\n", svg_size / (1024 * 1024));
+                    free(line_data);
+                    free(*svg_output);
+                    *svg_output = NULL;
+                    return -1;
+                }
             }
         }
     }
     
     pos += snprintf(*svg_output + pos, svg_size - pos, "</svg>\n");
+    
+    if (pos >= (int)svg_size) {
+        fprintf(stderr, "Error: SVG output exceeded the maximum buffer size of %zu MB. "
+                "Try reducing the input size or number of lines.\n", svg_size / (1024 * 1024));
+        free(line_data);
+        free(*svg_output);
+        *svg_output = NULL;
+        return -1;
+    }
     
     // Show cache statistics
     snprintf(msg, sizeof(msg), "Cache statistics: Segments %d/%d hits, SVG fragments %d/%d hits", 
@@ -702,7 +730,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     
-    progress_output("Oh v1.009 SVG generation complete! 🎯");
+    progress_output("Oh v1.010 SVG generation complete! 🎯");
     
     return 0;
 }

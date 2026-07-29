@@ -3,6 +3,7 @@
 # oh.sh - Convert ANSI terminal output to GitHub-compatible SVG
 
 # CHANGELOG
+# 1.010 - Increase SVG buffer from 1 MB to 5 MB and add graceful error message instead of crashing on overflow
 # 1.009 - Fix DTD validation by adding --loaddtd flag to enable external entity loading
 # 1.008 - Add SVG DOCTYPE declaration and type="text/css" attribute for SVG 1.1 DTD compliance
 # 1.007 - Implement Phase 6: Testing and validation with comprehensive performance benchmarking
@@ -47,7 +48,7 @@ set -euo pipefail
 
 # MetaData
 SCRIPT_NAME="Oh.sh"
-SCRIPT_VERSION="1.009"
+SCRIPT_VERSION="1.010"
 SCRIPT_START=$(date +%s.%N)
 
 # Caching 
@@ -991,7 +992,7 @@ main() {
     fi
     read_input
     output_svg
-    log_output "Oh.sh v1.009 SVG generation complete! 🎯"
+    log_output "Oh.sh v1.010 SVG generation complete! 🎯"
 }
 
 main "$@"
